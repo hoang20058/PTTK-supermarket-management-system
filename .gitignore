@@ -1,0 +1,19 @@
+# Giữ lại các thư mục và tài liệu cục bộ (không đẩy lên GitHub)
+/module1_SearchItem/
+/module2_SupplierStat/
+/TongHopTaiLieu/
+/TongHopTaiLieu.zip
+/TAI_LIEU_DOI_CHIEU_THIET_KE_VA_CODE.md
+/pom.xml
+
+# Bỏ qua thư mục build tạm của Maven và bản sao war/database trùng lặp trong subfolder
+/sieu_thi_system/target/
+/sieu_thi_system/supermarket.war
+/sieu_thi_system/database/
+
+# Bỏ qua các file hệ điều hành / IDE cá nhân
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
