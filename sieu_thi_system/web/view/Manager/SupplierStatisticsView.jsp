@@ -1,18 +1,29 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="dao.SupplierStatDAO"%>
-<%@ page import="model.Supplier"%>
-<%@ page import="model.SupplierStat"%>
-<%@ page import="java.text.DecimalFormat"%>
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" import="dao.SupplierStatDAO,model.Supplier,model.SupplierStat,java.text.DecimalFormat"%>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Thống kê nhà cung cấp</title>
+</head>
 <%
+    // =========================================================================
+    // 1. THUỘC TÍNH ĐỐI TƯỢNG ẨN (Theo Class Diagram: SupplierStatisticsView.jsp)
+    //    - supplier : Supplier
+    // =========================================================================
     request.setCharacterEncoding("UTF-8");
+    Supplier supplier = null;
+    SupplierStat[] list = null;
+%>
+<%
+    // =========================================================================
+    // 2. XỬ LÝ NGHIỆP VỤ TRONG TRANG (Theo Sequence Diagram: SupplierStatisticsView -> SupplierStatDAO)
+    //    - Nhận khoảng thời gian txtStartDate, txtEndDate
+    //    - Gọi SupplierStatDAO.getSupplierbyPeriod(startDate, endDate) trả về SupplierStat[]
+    // =========================================================================
     String startDate = request.getParameter("txtStartDate");
     String endDate = request.getParameter("txtEndDate");
     String btnStat = request.getParameter("btnStat");
-
-    Supplier supplier = null;
-    SupplierStat[] list = null;
     String errorMsg = null;
-    DecimalFormat df = new DecimalFormat("#,##0.##");
 
     if (btnStat != null || (startDate != null && endDate != null)) {
         java.time.LocalDate today = java.time.LocalDate.now();
@@ -37,7 +48,11 @@
             session.setAttribute("statEndDate", endDate);
         }
     }
-
+%>
+<%
+    // =========================================================================
+    // 3. XỬ LÝ PHÂN TRANG & ĐỊNH DẠNG HIỂN THỊ (10 dòng / trang)
+    // =========================================================================
     int currentPage = 1;
     String pageParam = request.getParameter("page");
     if (pageParam != null) {
@@ -54,16 +69,13 @@
     if (totalPages > 0 && currentPage > totalPages) currentPage = totalPages;
     int startIndex = (currentPage - 1) * pageSize;
     int endIndex = Math.min(startIndex + pageSize, totalItems);
+
+    DecimalFormat df = new DecimalFormat("#,##0.##");
 %>
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>Thống kê nhà cung cấp</title>
-</head>
 <body>
     <h2>Thống kê nhà cung cấp</h2>
 
+    <!-- Thành phần giao diện: -txtStartDate : text, -txtEndDate : text, -btnStat : submit -->
     <form method="GET" action="SupplierStatisticsView.jsp">
         <span>Ngày bắt đầu:</span>
         <input type="text" id="txtStartDate" name="txtStartDate" value="<%= startDate != null ? startDate : "" %>" placeholder="2026-02-02" />
@@ -74,6 +86,7 @@
 
     <br>
 
+    <!-- Thành phần giao diện: -tblSupplierList : Table -->
     <table id="tblSupplierList" name="tblSupplierList" border="1" cellpadding="4" cellspacing="0">
         <thead>
             <tr>
@@ -127,6 +140,7 @@
         </p>
     <% } %>
 
+    <!-- Thành phần giao diện: -btnCancel : link -->
     <p>
         <a href="StatisticsView.jsp" id="btnCancel" name="btnCancel"><button type="button">Quay lại</button></a>
     </p>

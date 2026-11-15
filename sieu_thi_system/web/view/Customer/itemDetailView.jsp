@@ -1,16 +1,19 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="dao.SupplierDAO" %>
-<%@ page import="model.Item" %>
-<%@ page import="model.Supplier" %>
-<%@ page import="java.text.DecimalFormat" %>
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" import="dao.SupplierDAO,model.Item,model.Supplier,java.text.DecimalFormat"%>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Thông tin mặt hàng - Hệ thống Siêu thị</title>
+</head>
 <%
+    // =========================================================================
+    // 1. LẤY THUỘC TÍNH ĐỐI TƯỢNG ẨN (Theo Class Diagram: ItemDetailView.jsp)
+    //    - item : Item (lấy đối tượng mặt hàng được chọn từ danh sách tìm kiếm)
+    // =========================================================================
     request.setCharacterEncoding("UTF-8");
-    String idParam = request.getParameter("id");
-
-    // Thuộc tính ẩn đối tượng theo đúng thiết kế Class Diagram: -item : Item
     Item item = null;
-    Supplier[] suppliers = null;
 
+    String idParam = request.getParameter("id");
     if (idParam != null && !idParam.trim().isEmpty()) {
         try {
             int itemId = Integer.parseInt(idParam);
@@ -30,12 +33,22 @@
     } else {
         item = (Item) session.getAttribute("selectedItem");
     }
-
+%>
+<%
+    // =========================================================================
+    // 2. XỬ LÝ NGHIỆP VỤ TRONG TRANG (Theo Sequence Diagram: ItemDetailView -> SupplierDAO)
+    //    - Gọi SupplierDAO.getSupplierNamebyItem(item.getId()) trả về Supplier[]
+    // =========================================================================
+    Supplier[] suppliers = null;
     if (item != null) {
         SupplierDAO supplierDAO = new SupplierDAO();
         suppliers = supplierDAO.getSupplierNamebyItem(item.getId());
     }
-
+%>
+<%
+    // =========================================================================
+    // 3. XỬ LÝ ĐỊNH DẠNG HIỂN THỊ & ĐƯỜNG DẪN QUAY LẠI
+    // =========================================================================
     DecimalFormat currencyFormatter = new DecimalFormat("#,###");
 
     String supplierNamesDisplay = "";
@@ -62,17 +75,12 @@
         }
     }
 %>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <title>Thông tin mặt hàng - Hệ thống Siêu thị</title>
-</head>
 <body>
     <h2>Thông tin mặt hàng</h2>
 
     <% if (item != null) { %>
         <form action="itemDetailView.jsp?id=<%= item.getId() %>" method="POST">
+            <!-- Thành phần giao diện: các nhãn thông tin (label) và hình ảnh (-imgItem : image) -->
             <table border="0" cellpadding="15" cellspacing="0">
                 <tr>
                     <td valign="top">
@@ -98,6 +106,7 @@
                 </tr>
             </table>
 
+            <!-- Thành phần giao diện: -btnCancel : link, -btnOrder : link, -btnAddCart : submit -->
             <p>
                 <a href="<%= backUrl %>" id="btnCancel" name="btnCancel"><button type="button">Quay lại</button></a>
                 &nbsp;

@@ -1,14 +1,26 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="dao.ItemDAO" %>
-<%@ page import="model.Item" %>
-<%@ page import="java.text.DecimalFormat" %>
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" import="dao.ItemDAO,model.Item,java.text.DecimalFormat"%>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Tìm kiếm mặt hàng - Hệ thống Siêu thị</title>
+</head>
 <%
+    // =========================================================================
+    // 1. THUỘC TÍNH ĐỐI TƯỢNG ẨN (Theo Class Diagram: SearchItemView.jsp)
+    //    - item : Item
+    // =========================================================================
     request.setCharacterEncoding("UTF-8");
-    String txtItemName = request.getParameter("txtItemName");
-
-    // Thuộc tính ẩn đối tượng theo đúng thiết kế Class Diagram: -item : Item
     Item item = null;
     Item[] itemList = null;
+%>
+<%
+    // =========================================================================
+    // 2. XỬ LÝ NGHIỆP VỤ TRONG TRANG (Theo Sequence Diagram: SearchItemView -> ItemDAO)
+    //    - Nhận từ khóa tìm kiếm từ ô nhập txtItemName
+    //    - Gọi ItemDAO.searchItembyName(trimmedKeyword) trả về Item[]
+    // =========================================================================
+    String txtItemName = request.getParameter("txtItemName");
     String errorMsg = null;
 
     if (txtItemName != null) {
@@ -24,8 +36,11 @@
             session.setAttribute("lastTxtItemName", trimmedKeyword);
         }
     }
-
-    // Phân trang cơ bản (10 mặt hàng / trang)
+%>
+<%
+    // =========================================================================
+    // 3. XỬ LÝ PHÂN TRANG & ĐỊNH DẠNG HIỂN THỊ (10 mặt hàng / trang)
+    // =========================================================================
     int currentPage = 1;
     String pageParam = request.getParameter("page");
     if (pageParam != null) {
@@ -46,15 +61,10 @@
 
     DecimalFormat currencyFormatter = new DecimalFormat("#,###");
 %>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <title>Tìm kiếm mặt hàng - Hệ thống Siêu thị</title>
-</head>
 <body>
     <h2>Tìm kiếm mặt hàng</h2>
 
+    <!-- Thành phần giao diện: -txtItemName : text, -btnSearch : submit -->
     <form action="searchItemView.jsp" method="GET">
         <label for="txtItemName">Tên mặt hàng:</label>
         <input type="text" id="txtItemName" name="txtItemName"
@@ -64,6 +74,7 @@
 
     <br>
 
+    <!-- Thành phần giao diện: -tblItemList : Table -->
     <table id="tblItem" border="1" cellpadding="4" cellspacing="0">
         <thead>
             <tr>

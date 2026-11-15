@@ -1,18 +1,23 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="dao.ImportInvoiceDAO"%>
-<%@ page import="model.ImportInvoice"%>
-<%@ page import="model.Supplier"%>
-<%@ page import="model.SupplierStat"%>
-<%@ page import="java.text.DecimalFormat"%>
-<%@ page import="java.text.SimpleDateFormat"%>
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" import="dao.ImportInvoiceDAO,model.ImportInvoice,model.Supplier,model.SupplierStat,java.text.DecimalFormat,java.text.SimpleDateFormat"%>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Thống kê phiếu nhập</title>
+</head>
 <%
+    // =========================================================================
+    // 1. LẤY THUỘC TÍNH ĐỐI TƯỢNG ẨN (Theo Class Diagram: SupplierImportInvoiceView.jsp)
+    //    - importInvoice : ImportInvoice
+    //    - Lấy đối tượng supplier đã chọn từ màn hình thống kê trước đó
+    // =========================================================================
     request.setCharacterEncoding("UTF-8");
+    ImportInvoice importInvoice = null;
+    Supplier supplier = null;
+
     String supplierIdStr = request.getParameter("supplierId");
     String startDate = (String) session.getAttribute("statStartDate");
     String endDate = (String) session.getAttribute("statEndDate");
-
-    ImportInvoice importInvoice = null;
-    Supplier supplier = null;
 
     if (supplierIdStr != null && !supplierIdStr.trim().isEmpty()) {
         try {
@@ -33,14 +38,23 @@
     } else {
         supplier = (Supplier) session.getAttribute("selectedSupplier");
     }
-
+%>
+<%
+    // =========================================================================
+    // 2. XỬ LÝ NGHIỆP VỤ TRONG TRANG (Theo Sequence Diagram: SupplierImportInvoiceView -> ImportInvoiceDAO)
+    //    - Gọi ImportInvoiceDAO.getImportInvoicebySupplier(supplier, startDate, endDate) : ImportInvoice[]
+    // =========================================================================
     ImportInvoice[] invoices = null;
     if (supplier != null && startDate != null && endDate != null) {
         ImportInvoiceDAO invoiceDAO = new ImportInvoiceDAO();
         invoices = invoiceDAO.getImportInvoicebySupplier(supplier, startDate, endDate);
         session.setAttribute("importInvoiceList", invoices);
     }
-
+%>
+<%
+    // =========================================================================
+    // 3. XỬ LÝ PHÂN TRANG & ĐỊNH DẠNG HIỂN THỊ (10 phiếu nhập / trang)
+    // =========================================================================
     int currentPage = 1;
     String pageParam = request.getParameter("page");
     if (pageParam != null) {
@@ -61,21 +75,17 @@
     DecimalFormat df = new DecimalFormat("#,##0.##");
     SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
 %>
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>Thống kê phiếu nhập</title>
-</head>
 <body>
     <h2>Thống kê phiếu nhập</h2>
 
+    <!-- Thành phần giao diện: -lblsupplierName : label, -lblstartDate : label, -lblendDate : label -->
     <p>Nhà cung cấp: <label id="lblsupplierName"><%= (supplier != null && supplier.getSupplierName() != null) ? supplier.getSupplierName() : "" %></label></p>
     <p>
         Từ ngày: <label id="lblstartDate"><%= startDate != null ? startDate : "" %></label>
         &nbsp;đến ngày: <label id="lblendDate"><%= endDate != null ? endDate : "" %></label>
     </p>
 
+    <!-- Thành phần giao diện: -tblImportInvoiceList : Table -->
     <table id="tblImportInvoiceList" name="tblImportInvoiceList" border="1" cellpadding="4" cellspacing="0">
         <thead>
             <tr>
@@ -124,6 +134,7 @@
         </p>
     <% } %>
 
+    <!-- Thành phần giao diện: -btnCancel : link -->
     <p>
         <a href="SupplierStatisticsView.jsp?txtStartDate=<%= startDate != null ? startDate : "" %>&txtEndDate=<%= endDate != null ? endDate : "" %>" id="btnCancel" name="btnCancel"><button type="button">Quay lại</button></a>
     </p>

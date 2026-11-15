@@ -1,16 +1,20 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="dao.ImportInvoiceDAO"%>
-<%@ page import="model.ImportInvoice"%>
-<%@ page import="model.ImportInvoiceDetail"%>
-<%@ page import="model.Item"%>
-<%@ page import="java.text.DecimalFormat"%>
-<%@ page import="java.text.SimpleDateFormat"%>
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" import="dao.ImportInvoiceDAO,model.ImportInvoice,model.ImportInvoiceDetail,model.Item,java.text.DecimalFormat,java.text.SimpleDateFormat"%>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Thông tin phiếu nhập</title>
+</head>
 <%
+    // =========================================================================
+    // 1. LẤY THUỘC TÍNH ĐỐI TƯỢNG ẨN (Theo Class Diagram: ImportInvoiceItemListView.jsp)
+    //    - importInvoice : ImportInvoice (lấy phiếu nhập đã chọn từ danh sách phiếu nhập)
+    // =========================================================================
     request.setCharacterEncoding("UTF-8");
+    ImportInvoice importInvoice = null;
+
     String importInvoiceIdStr = request.getParameter("importInvoiceId");
     String action = request.getParameter("btnExport");
-
-    ImportInvoice importInvoice = null;
 
     if (importInvoiceIdStr != null && !importInvoiceIdStr.trim().isEmpty()) {
         try {
@@ -31,14 +35,23 @@
     } else {
         importInvoice = (ImportInvoice) session.getAttribute("selectedImportInvoice");
     }
-
+%>
+<%
+    // =========================================================================
+    // 2. XỬ LÝ NGHIỆP VỤ TRONG TRANG (Theo Sequence Diagram: ImportInvoiceItemListView -> ImportInvoiceDAO)
+    //    - Gọi ImportInvoiceDAO.getImportInvoiceDetail(importInvoice.getId()) : ImportInvoiceDetail[]
+    // =========================================================================
     ImportInvoiceDetail[] details = null;
     if (importInvoice != null) {
         ImportInvoiceDAO invoiceDAO = new ImportInvoiceDAO();
         details = invoiceDAO.getImportInvoiceDetail(importInvoice.getId());
         importInvoice.setListimportID(details);
     }
-
+%>
+<%
+    // =========================================================================
+    // 3. XỬ LÝ PHÂN TRANG & ĐỊNH DẠNG HIỂN THỊ (10 mặt hàng / trang)
+    // =========================================================================
     int currentPage = 1;
     String pageParam = request.getParameter("page");
     if (pageParam != null) {
@@ -59,12 +72,6 @@
     DecimalFormat df = new DecimalFormat("#,##0.##");
     SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
 %>
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>Thông tin phiếu nhập</title>
-</head>
 <body>
     <h2>Thông tin phiếu nhập</h2>
 
@@ -72,6 +79,7 @@
         <p><b>Đã xuất thống kê phiếu nhập thành công!</b></p>
     <% } %>
 
+    <!-- Thành phần giao diện: các nhãn thông tin phiếu nhập (label) -->
     <p>Mã phiếu: <label id="lblimportInvoiceCode"><%= importInvoice != null ? "PN-" + importInvoice.getId() : "" %></label></p>
     <p>Ngày nhập: <label id="lblimportDate"><%= (importInvoice != null && importInvoice.getImportDate() != null) ? sdf.format(importInvoice.getImportDate()) : "" %></label></p>
     <p>Nhà cung cấp: <label id="lblsupplierName"><%= (importInvoice != null && importInvoice.getSupplier() != null && importInvoice.getSupplier().getSupplierName() != null) ? importInvoice.getSupplier().getSupplierName() : "" %></label></p>
@@ -79,6 +87,7 @@
 
     <p><b>Danh sách mặt hàng:</b></p>
 
+    <!-- Thành phần giao diện: -tblItemList : Table -->
     <table id="tblItemList" name="tblItemList" border="1" cellpadding="4" cellspacing="0">
         <thead>
             <tr>
@@ -109,8 +118,8 @@
                     <td>
                         <% if (it != null && it.getImage() != null && !it.getImage().isEmpty()) { %>
                             <img src="<%= it.getImage() %>"
-                                 alt="<%= it.getItemName() %>"
-                                 width="45" height="45" />
+                                  alt="<%= it.getItemName() %>"
+                                  width="45" height="45" />
                         <% } %>
                     </td>
                     <td><%= (it != null && it.getItemCategory() != null && it.getItemCategory().getCategoryName() != null) ? it.getItemCategory().getCategoryName() : "" %></td>
@@ -133,6 +142,7 @@
         </p>
     <% } %>
 
+    <!-- Thành phần giao diện: -lblTotalAmount : label -->
     <p>
         Tổng giá trị:
         <label id="lblTotalAmount">
@@ -140,6 +150,7 @@
         </label>
     </p>
 
+    <!-- Thành phần giao diện: -btnCancel : link, -btnExport : submit -->
     <form action="ImportInvoiceItemListView.jsp<%= importInvoice != null ? "?importInvoiceId=" + importInvoice.getId() : "" %>" method="POST">
         <a href="SupplierImportInvoiceView.jsp<%= (importInvoice != null && importInvoice.getSupplier() != null) ? "?supplierId=" + importInvoice.getSupplier().getId() : "" %>" id="btnCancel" name="btnCancel"><button type="button">Quay lại</button></a>
         &nbsp;

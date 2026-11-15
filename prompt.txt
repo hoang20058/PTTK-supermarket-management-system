@@ -1,0 +1,622 @@
+Trang gddangnhap.jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+pageEncoding="UTF-8" import="java.util.ArrayList,dao.*,model.*"%>
+
+129
+
+Chương 5. Cài đặt hệ thống
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+"http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>Dang nhap</title>
+</head>
+<body>
+<%
+if(request.getParameter("err") !=null &&
+request.getParameter("err").equalsIgnoreCase("timeout")){
+%> <h4>Hết phiên làm việc. Làm ơn đăng nhập lại!</h4><%
+}else if(request.getParameter("err") !=null &&
+request.getParameter("err").equalsIgnoreCase("fail")){
+%> <h4 color="red">Sai tên đăng nhập/mật khẩu!</h4><%
+}
+%>
+<h2> Đăng nhập </h2>
+<form name="dangnhap" action="doDangnhap.jsp" method="post">
+<table border="0">
+<tr>
+<td>Tên đăng nhập:</td>
+<td><input type="text" name="username" id="username"
+
+required /></td>
+</tr>
+<tr>
+<td>Mật khẩu:</td>
+<td><input type="password" name="password" id="password"
+required /></td>
+
+</tr>
+<tr>
+<td></td>
+<td><input type="submit" value="Đăng nhập" /></td>
+</tr>
+</table>
+</form>
+</body>
+</html>
+Trang doDangnhap.jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+pageEncoding="UTF-8" import="java.util.ArrayList,dao.*,model.*"%>
+<%
+String username = (String)request.getParameter("username");
+String password = (String)request.getParameter("password");
+Thanhvien tv = new Thanhvien();
+130
+
+Chương 5. Cài đặt hệ thống
+
+tv.setUsername(username);
+tv.setPassword(password);
+ThanhvienDAO dao = new ThanhvienDAO();
+boolean kq = dao.kiemtraDangnhap(tv);
+if(kq && (tv.getVaitro().equalsIgnoreCase("sinhvien"))){
+session.setAttribute("sinhvien", tv);
+response.sendRedirect("sv\\gdchinhsv.jsp");
+}else if(kq &&(tv.getVaitro().equalsIgnoreCase("giangvien"))){
+session.setAttribute("giangvien", tv);
+response.sendRedirect("gv\\gdchinhgv.jsp");
+}else{
+response.sendRedirect("gddangnhap.jsp?err=fail");
+}
+%>
+Trang gdChinhSV.jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+pageEncoding="UTF-8" import="model.*"%>
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+"http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<%@include file ="../header.jsp" %>
+<title>Trang chu sinh vien</title>
+</head>
+<body>
+<%
+Thanhvien sv = (Thanhvien)session.getAttribute("sinhvien");
+if(sv==null){
+response.sendRedirect("dangnhap.jsp?err=timeout");
+}
+%>
+<h2> Trang chủ sinh viên </h2>
+<button onclick="openPage('gdchonnganh.jsp')">Đăng kí học</button>
+</body>
+</html>
+Trang gdChonnganh.jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+pageEncoding="UTF-8" import="java.util.*,dao.*,model.*"%>
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+"http://www.w3.org/TR/html4/loose.dtd">
+<html>
+
+131
+
+Chương 5. Cài đặt hệ thống
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>Chon nganh hoc</title>
+</head>
+<%
+//lay id sinh vien
+Thanhvien sv = (Thanhvien)session.getAttribute("sinhvien");
+if(sv==null){
+response.sendRedirect("dangnhap.jsp?err=timeout");
+}
+//lay danh sach nganh hoc cua sinh vien
+ArrayList<SinhvienKhoa> listNganh = (new
+SinhvienKhoaDAO()).getNganhcuaSV(sv.getId());
+session.setAttribute("listSVK", listNganh);
+//lay danh sach ki hoc dang mo dang ki
+ArrayList<Kihoc> listKi = (new KihocDAO()).getKihocdangki();
+%>
+<body>
+<h2> Chọn ngành </h2>
+<form name="chonnganh" action="gddangki.jsp" method="post">
+<table border="0">
+<tr>
+<td>Chọn ngành:</td>
+<td><select name="nganh" size=1 >
+<option value="-1" selected>--chọn ngành--</option>
+<% for(SinhvienKhoa svk: listNganh){%>
+<option value="<%=svk.getId()%>"><
+
+%=svk.getKhoa().getTen() %></option>
+<%}
+%>
+</select>
+</td>
+</tr>
+<tr>
+<td>Chọn kì học:</td>
+<td><select name="kihoc" size=1 >
+<option value="-1" selected>--chọn kì học--
+
+</option>
+
+<% for(Kihoc k: listKi){
+String ten = k.getHocki().getTen()+" -
+
+"+k.getNamhoc().getTen();%>
+
+<option value="<%=k.getId()%>"><%=ten
+
+%></option>
+
+<%}
+%>
+</select>
+</td>
+
+132
+
+Chương 5. Cài đặt hệ thống
+
+</tr>
+<tr>
+<td></td>
+<td><input type="submit" value="Vào đăng kí" /></td>
+</tr>
+</table>
+</form>
+</body>
+</html>
+Trang gdDangki.jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+pageEncoding="UTF-8" import="java.util.*,dao.*,model.*"%>
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+"http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<%@include file ="../header.jsp" %>
+<title>Dang ki hoc</title>
+</head>
+<%
+//lay id sinh vien
+Thanhvien sv = (Thanhvien)session.getAttribute("sinhvien");
+if(sv==null){
+response.sendRedirect("dangnhap.jsp?err=timeout");
+}
+ArrayList<Dangkihoc> listDK = null;
+SinhvienKhoa svk = null;
+//kiem tra cach trang nay bi goi
+String action = request.getParameter("action");
+if ((action == null)||(action.trim().length() ==0)) {//goi tu trang chon nganh
+//lay du lieu nganh hoc va ki hoc
+int idSVK = Integer.parseInt(request.getParameter("nganh"));
+int idKihoc = Integer.parseInt(request.getParameter("kihoc"));
+session.setAttribute("idSVK", idSVK);
+session.setAttribute("idKihoc", idKihoc);
+//lay thong tin sinh vien + nganh hoc
+ArrayList<SinhvienKhoa> listSVK =
+(ArrayList<SinhvienKhoa>)session.getAttribute("listSVK");
+for(SinhvienKhoa tmp:listSVK)
+if(tmp.getId() == idSVK){
+svk = tmp;
+}
+//lay danh sach dang ki cua sinh vien, neu co
+listDK = (new DangkihocDAO()).getDKcuaSV(idSVK, idKihoc);
+
+133
+
+Chương 5. Cài đặt hệ thống
+} else if (action.equalsIgnoreCase("them")) {// goi tu trang chon lop hoc phan
+listDK = (ArrayList<Dangkihoc>)session.getAttribute("dangkihoc");
+if(listDK == null) listDK = new ArrayList<Dangkihoc>();
+svk = (SinhvienKhoa)session.getAttribute("sinhvienkhoa");
+ArrayList<Lophocphan> listLHP =
+(ArrayList<Lophocphan>)session.getAttribute("listLHP");
+int idLHP = Integer.parseInt(request.getParameter("idlhp"));
+boolean daTontaiLHP = false;
+for(Dangkihoc dk:listDK){
+if(dk.getLophocphan().getId() == idLHP){
+daTontaiLHP = true;
+break;
+}
+}
+if(!daTontaiLHP){
+
+//tao dang ki moi
+Dangkihoc dkMoi = null;
+for (Lophocphan lhp : listLHP)
+if (lhp.getId() == idLHP) {
+dkMoi = new Dangkihoc();
+dkMoi.setLophocphan(lhp);
+dkMoi.setSinhvienKhoa(svk);
+}
+//kiem tra co phai sua dang ki cu khong
+boolean daTontaiMHKH = false;
+int index = 0;
+for (Dangkihoc dk : listDK) {
+if (dk.getLophocphan().getMonhocKihoc().getId() == dkMoi
+.getLophocphan().getMonhocKihoc().getId()) {
+listDK.remove(dk);
+break;
+}
+index++;
+}
+//them dang ki moi vao danh sach
+listDK.add(index, dkMoi);
+}
+} else if (action.equalsIgnoreCase("xoa")) {// goi tu trang dang ki, de xoa
+listDK = (ArrayList<Dangkihoc>)session.getAttribute("dangkihoc");
+if (listDK == null)
+listDK = new ArrayList<Dangkihoc>();
+svk = (SinhvienKhoa)session.getAttribute("sinhvienkhoa");
+int idLHP = Integer.parseInt(request.getParameter("idlhp"));
+for (Dangkihoc dk : listDK)
+if (dk.getLophocphan().getId() == idLHP) {
+listDK.remove(dk);
+134
+
+Chương 5. Cài đặt hệ thống
+
+break;
+}
+
+}
+session.setAttribute("sinhvienkhoa", svk);
+session.setAttribute("dangkihoc", listDK);
+%>
+<body>
+<h2> Đăng kí học </h2>
+<table border="0">
+<tr> <td>
+<%if(svk != null){ %>
+<p/>Họ tên: <%=svk.getSinhvien().getHoten().getHodem() %> <
+%=svk.getSinhvien().getHoten().getTen() %>
+<p/>Mã: <%=svk.getSinhvien().getMasv() %>
+<p/>Ngành: <%=svk.getKhoa().getTen() %>
+<%} %>
+</td>
+</tr>
+<tr><td>
+<h3> Các môn đã đăng kí: </h3>
+</td>
+</tr>
+<tr> <td> <table style="border: 1px solid black;border-collapse: collapse;" >
+<thead><td style="border: 1px solid black; padding:0 15px 0 15px;">T.T</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Mã môn học</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Tên môn học</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Tên lớp học phần</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Xem lịch</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Sửa</td>
+<td style="border: 1px solid black;padding:0 15px 0 15px;">Xóa</td>
+</thead>
+<% int soTC =0;
+if(listDK != null)
+for(int i=0; i<listDK.size(); i++){
+soTC += listDK.get(i).getLophocphan().getMonhocKihoc().getMonhoc().getSoTC();
+%>
+<tr>
+<td style="text-align:center; padding:0 15px 0 15px;"><%=(i+1) %></td>
+<td style="text-align:center; padding:0 15px 0 15px;"><
+%=listDK.get(i).getLophocphan().getMonhocKihoc().getMonhoc().getId() %></td>
+<td style="padding:0 15px 0 15px;"><
+%=listDK.get(i).getLophocphan().getMonhocKihoc().getMonhoc().getTen() %></td>
+<td style="padding:0 15px 0 15px;"><%=listDK.get(i).getLophocphan().getTen() %></td>
+<td style="text-align:center; padding:0 15px 0 15px;">
+<a href="gdxemlich.jsp?idlhp=<%=listDK.get(i).getLophocphan().getId()%>">Xem
+lịch</a></td>
+<td style="text-align:center; padding:0 15px 0 15px;">
+
+135
+
+Chương 5. Cài đặt hệ thống
+
+<a href="gdchonlhp.jsp?idmhkh=<
+%=listDK.get(i).getLophocphan().getMonhocKihoc().getId()%>">Sửa</a></td>
+<td style="text-align:center; padding:0 15px 0 15px;">
+<a href="gddangki.jsp?action=xoa&&idlhp=<%=listDK.get(i).getLophocphan().getId()%>"
+onclick="return confirm('Bạn muốn xóa lớp học phần khỏi danh sách đăng
+kí?');">Xóa</a></td>
+</tr>
+<%} %>
+</table>
+<p/>Tổng số tín chỉ: <%=soTC%>
+</td>
+</tr>
+<tr>
+<td>
+<button onclick="openPage('gdchinhsv.jsp')">Về trang chính</button>
+<button onclick="openPage('gdchonmh.jsp')">Chọn tiếp</button>
+<button onclick="openPage('doluudk.jsp')">Lưu đăng kí</button>
+</td>
+</tr>
+</table>
+</body>
+</html>
+Trang gdChonMH.jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+pageEncoding="UTF-8" import="java.util.*,dao.*,model.*"%>
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+"http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>Chon mon hoc</title>
+</head>
+<%
+//lay id sinh vien
+Thanhvien sv = (Thanhvien)session.getAttribute("sinhvien");
+if(sv==null){
+response.sendRedirect("dangnhap.jsp?err=timeout");
+}
+//lay du lieu nganh hoc va ki hoc
+int idSVK = (int)session.getAttribute("idSVK");
+int idKihoc = (int)session.getAttribute("idKihoc");
+//lay danh sach mon hoc duoc dang ki
+ArrayList<MonhocKihoc> listMHKH = (new MonhocKihocDAO()).getMHcuaSV(idSVK, idKihoc);
+//loai bo cac mon hoc da dang ki
+
+136
+
+Chương 5. Cài đặt hệ thống
+
+ArrayList<Dangkihoc> listDK =
+(ArrayList<Dangkihoc>)session.getAttribute("dangkihoc");
+if(listDK != null)
+for(int i=0; i<listMHKH.size(); i++){
+boolean daDK = false;
+for(Dangkihoc dk:listDK)
+if(dk.getLophocphan().getMonhocKihoc().getId() ==
+
+listMHKH.get(i).getId()){
+daDK = true;
+break;
+}
+if(daDK){
+listMHKH.remove(i);
+//if(i>0)
+i--;
+
+}
+}
+session.setAttribute("listMHKH", listMHKH);
+%>
+<body>
+<h2> Chọn môn học </h2>
+<table style="border: 1px solid black;border-collapse: collapse;">
+<thead><td style="border: 1px solid black; padding:0 15px 0 15px;">T.T</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Mã môn học</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Tên môn học</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Số tín chỉ</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Chọn</td>
+</thead>
+<%
+if(listMHKH != null)
+for(int i=0; i<listMHKH.size(); i++){
+%>
+<tr>
+<td style="text-align:center; padding:0 15px 0 15px;"><%=(i+1) %></td>
+<td style="text-align:center; padding:0 15px 0 15px;"><
+%=listMHKH.get(i).getMonhoc().getId() %></td>
+<td style="padding:0 15px 0 15px;"><%=listMHKH.get(i).getMonhoc().getTen() %></td>
+<td style="text-align:center; padding:0 15px 0 15px;"><
+%=listMHKH.get(i).getMonhoc().getSoTC() %></td>
+<td style="text-align:center; padding:0 15px 0 15px;">
+<a href="gdchonlhp.jsp?idmhkh=<%=listMHKH.get(i).getId()%>">Chọn</a></td>
+</tr>
+<%} %>
+</table>
+<br/>
+<button type="button" name="back" onclick="history.back()">Quay lại</button>
+</body>
+
+137
+
+Chương 5. Cài đặt hệ thống
+
+</html>
+Trang gdChonLHP.jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+pageEncoding="UTF-8" import="java.util.*,dao.*,model.*"%>
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+"http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>Chon lop hoc phan</title>
+</head>
+<%
+//lay id sinh vien
+Thanhvien sv = (Thanhvien)session.getAttribute("sinhvien");
+if(sv==null){
+response.sendRedirect("dangnhap.jsp?err=timeout");
+}
+//lay du lieu nganh hoc va ki hoc
+int idSVK = (int)session.getAttribute("idSVK");
+int idMHKH = Integer.parseInt(request.getParameter("idmhkh"));
+//lay danh sach mon hoc duoc dang ki
+ArrayList<Lophocphan> listLHP = (new LophocphanDAO()).getLHPchoSVdangki(idSVK,
+idMHKH);
+//loai cac LHP trung lich voi cac lop da hoc
+ArrayList<Dangkihoc> listDK =
+(ArrayList<Dangkihoc>)session.getAttribute("dangkihoc");
+if((listDK !=null) && (listLHP !=null)){
+ArrayList<Lichhoc> lichdachon = new ArrayList<Lichhoc>();
+LichhocDAO lhdao = new LichhocDAO();
+for(Dangkihoc dk:listDK){
+lichdachon.addAll(lhdao.getLHcuaLHP(dk.getLophocphan().getId()));
+}
+for(int i=0; i<listLHP.size(); i++){
+ArrayList<Lichhoc> listLH = lhdao.getLHcuaLHP(listLHP.get(i).getId());
+boolean ok = true;
+for(Lichhoc lhmoi:listLH){
+for(Lichhoc lhdk:lichdachon)
+if(lhmoi.getTuanhoc().equals(lhdk.getTuanhoc()) &&
+lhmoi.getNgayhoc().equals(lhdk.getNgayhoc())
+
+&&
+
+lhmoi.getKiphoc().equals(lhdk.getKiphoc())){
+ok = false;
+break;
+}
+if(!ok) break;
+
+138
+
+Chương 5. Cài đặt hệ thống
+
+}
+if(!ok){
+listLHP.remove(i);
+i--;
+}
+}
+}
+session.setAttribute("listLHP", listLHP);
+%>
+<body>
+<%if(listLHP != null){
+%>
+<h2> Chọn lớp học phần </h2>
+<table style="border: 1px solid black;border-collapse: collapse;">
+<thead><td style="border: 1px solid black; padding:0 15px 0 15px;">T.T</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Mã lớp học phần</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Tên lớp học phần</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Sĩ số tối đa</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Sĩ số thực</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Lịch học</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Chọn</td>
+</thead>
+<%
+for(int i=0; i<listLHP.size(); i++){
+%>
+<tr>
+<td style="text-align:center; padding:0 15px 0 15px;"><%=(i+1) %></td>
+<td style="text-align:center; padding:0 15px 0 15px;"><%=listLHP.get(i).getId()
+%></td>
+<td style="padding:0 15px 0 15px;"><%=listLHP.get(i).getTen() %></td>
+<td style="text-align:center; padding:0 15px 0 15px;"><
+%=listLHP.get(i).getSisotoida() %></td>
+<td style="text-align:center; padding:0 15px 0 15px;"><
+%=listLHP.get(i).getSisothucte() %></td>
+<td style="text-align:center; padding:0 15px 0 15px;">
+<a href="gdxemlich.jsp?idlhp=<%=listLHP.get(i).getId()%>">Xem lịch</a></td>
+<td style="text-align:center; padding:0 15px 0 15px;">
+<a href="gddangki.jsp?action=them&&idlhp=<%=listLHP.get(i).getId()%>">Chọn</a></td>
+</tr>
+<%}
+%>
+</table>
+<%
+}else{%>
+<h4> Không có lớp học phần nào trống lịch và còn chỗ</h4>
+<%} %>
+
+139
+
+Chương 5. Cài đặt hệ thống
+
+<br/>
+<button type="button" name="back" onclick="history.back()">Quay lại</button>
+</body>
+</html>
+Trang gdxemlich.jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+pageEncoding="UTF-8" import="java.util.*,dao.*,model.*"%>
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+"http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>Xem lich hoc</title>
+</head>
+<%
+//lay id sinh vien
+Thanhvien sv = (Thanhvien)session.getAttribute("sinhvien");
+if(sv==null){
+response.sendRedirect("dangnhap.jsp?err=timeout");
+}
+int idLHP = Integer.parseInt(request.getParameter("idlhp"));
+//lay danh sach mon hoc duoc dang ki
+ArrayList<Lichhoc> listLH = (new LichhocDAO()).getLHcuaLHP(idLHP);
+%>
+<body>
+<h2> Lịch học </h2>
+<table style="border: 1px solid black;border-collapse: collapse;">
+<thead><td style="border: 1px solid black; padding:0 15px 0 15px;">T.T</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Tuần</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Thứ</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Kip</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Phòng học</td>
+<td style="border: 1px solid black; padding:0 15px 0 15px;">Giảng viên</td>
+</thead>
+<%
+if(listLH != null)
+for(int i=0; i<listLH.size(); i++){
+%>
+<tr>
+<td style="text-align:center; padding:0 15px 0 15px;"><%=(i+1) %></td>
+<td style="text-align:center; padding:0 15px 0 15px;"><
+%=listLH.get(i).getTuanhoc().getTen() %></td>
+<td style="text-align:center; padding:0 15px 0 15px;"><
+%=listLH.get(i).getNgayhoc().getTen() %></td>
+<td style="text-align:center; padding:0 15px 0 15px;"><
+
+140
+
+Chương 5. Cài đặt hệ thống
+
+%=listLH.get(i).getKiphoc().getTen() %></td>
+<td style="text-align:center; padding:0 15px 0 15px;"><
+%=listLH.get(i).getPhonghoc().getTen() %></td>
+<td style="text-align:center; padding:0 15px 0 15px;"><
+%=(listLH.get(i).getGiangvien().getHoten().getHodem()+" "+
+
+listLH.get(i).getGiangvien().getHoten().getTen()) %></td>
+
+</tr>
+<%} %>
+</table>
+<br/>
+<button type="button" name="back" onclick="history.back()">Quay lại</button>
+</body>
+</html>
+Trang doluudk.jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+pageEncoding="UTF-8" import="java.util.*,dao.*,model.*"%>
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+"http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<%
+//lay id sinh vien
+Thanhvien sv = (Thanhvien)session.getAttribute("sinhvien");
+if(sv==null){
+response.sendRedirect("dangnhap.jsp?err=timeout");
+}
+//lay thong tin dang ki va luu
+ArrayList<Dangkihoc> listDK =
+(ArrayList<Dangkihoc>)session.getAttribute("dangkihoc");
+if((new DangkihocDAO()).luuDKcuaSV(listDK)){
+%>
+<script type="text/javascript">
+alert("Đăng kí thành công!");
+</script>
+<%
+response.sendRedirect("gdchinhsv.jsp");
+}else{
+%>
+<script type="text/javascript">
+alert("Lỗi đăng kí!");
+history.back();
+</script>
+<%
+}
+%>
