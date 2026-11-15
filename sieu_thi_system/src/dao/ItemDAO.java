@@ -15,20 +15,24 @@ public class ItemDAO extends DAO {
 
     public Item[] searchItembyName(String itemName) {
         List<Item> list = new ArrayList<>();
-        String sql = "SELECT i.id, i.itemCode, i.itemName, i.description, i.sellingPrice, " +
-                     "       i.unit, i.stock, i.image, i.tblItemCategoryid, " +
-                     "       c.categoryName, c.description AS cat_desc " +
-                     "FROM tblItem i " +
-                     "LEFT JOIN tblItemCategory c ON i.tblItemCategoryid = c.id " +
-                     "WHERE i.itemName LIKE ? AND i.stock > 0 " +
-                     "ORDER BY i.id ASC";
-
         if (this.con == null) {
             return new Item[0];
         }
 
+        String sql = "SELECT i.id, i.itemCode, i.itemName, i.description, i.sellingPrice, "
+                   + "       i.unit, i.stock, i.image, i.tblItemCategoryid, "
+                   + "       c.categoryName, c.description AS cat_desc "
+                   + "FROM tblItem i "
+                   + "LEFT JOIN tblItemCategory c ON i.tblItemCategoryid = c.id "
+                   + "WHERE i.itemName LIKE ? AND i.stock > 0 "
+                   + "ORDER BY i.id ASC";
+
+        String queryParam = "%";
+        if (itemName != null) {
+            queryParam = "%" + itemName.trim() + "%";
+        }
+
         try (PreparedStatement ps = this.con.prepareStatement(sql)) {
-            String queryParam = (itemName != null) ? "%" + itemName.trim() + "%" : "%";
             ps.setString(1, queryParam);
 
             try (ResultSet rs = ps.executeQuery()) {

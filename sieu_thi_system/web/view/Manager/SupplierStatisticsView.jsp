@@ -6,20 +6,13 @@
     <title>Thống kê nhà cung cấp</title>
 </head>
 <%
-    // =========================================================================
-    // 1. THUỘC TÍNH ĐỐI TƯỢNG ẨN (Theo Class Diagram: SupplierStatisticsView.jsp)
-    //    - supplier : Supplier
-    // =========================================================================
+    // 1. Khai báo thuộc tính ẩn theo thiết kế (-supplier : Supplier)
     request.setCharacterEncoding("UTF-8");
     Supplier supplier = null;
     SupplierStat[] list = null;
 %>
 <%
-    // =========================================================================
-    // 2. XỬ LÝ NGHIỆP VỤ TRONG TRANG (Theo Sequence Diagram: SupplierStatisticsView -> SupplierStatDAO)
-    //    - Nhận khoảng thời gian txtStartDate, txtEndDate
-    //    - Gọi SupplierStatDAO.getSupplierbyPeriod(startDate, endDate) trả về SupplierStat[]
-    // =========================================================================
+    // 2. Xử lý nghiệp vụ thống kê nhà cung cấp theo khoảng thời gian (SupplierStatisticsView -> SupplierStatDAO)
     String startDate = request.getParameter("txtStartDate");
     String endDate = request.getParameter("txtEndDate");
     String btnStat = request.getParameter("btnStat");
@@ -50,9 +43,7 @@
     }
 %>
 <%
-    // =========================================================================
-    // 3. XỬ LÝ PHÂN TRANG & ĐỊNH DẠNG HIỂN THỊ (10 dòng / trang)
-    // =========================================================================
+    // 3. Phân trang kết quả (10 dòng / trang) và định dạng tiền tệ
     int currentPage = 1;
     String pageParam = request.getParameter("page");
     if (pageParam != null) {
@@ -65,8 +56,12 @@
     int pageSize = 10;
     int totalItems = (list != null) ? list.length : 0;
     int totalPages = (int) Math.ceil((double) totalItems / pageSize);
-    if (currentPage < 1) currentPage = 1;
-    if (totalPages > 0 && currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) {
+        currentPage = 1;
+    }
+    if (totalPages > 0 && currentPage > totalPages) {
+        currentPage = totalPages;
+    }
     int startIndex = (currentPage - 1) * pageSize;
     int endIndex = Math.min(startIndex + pageSize, totalItems);
 
@@ -75,7 +70,6 @@
 <body>
     <h2>Thống kê nhà cung cấp</h2>
 
-    <!-- Thành phần giao diện: -txtStartDate : text, -txtEndDate : text, -btnStat : submit -->
     <form method="GET" action="SupplierStatisticsView.jsp">
         <span>Ngày bắt đầu:</span>
         <input type="text" id="txtStartDate" name="txtStartDate" value="<%= startDate != null ? startDate : "" %>" placeholder="2026-02-02" />
@@ -86,7 +80,6 @@
 
     <br>
 
-    <!-- Thành phần giao diện: -tblSupplierList : Table -->
     <table id="tblSupplierList" name="tblSupplierList" border="1" cellpadding="4" cellspacing="0">
         <thead>
             <tr>
@@ -102,11 +95,10 @@
                 <tr>
                     <td colspan="5"><%= errorMsg %></td>
                 </tr>
-            <% } else if (list != null) {
-                if (list.length > 0) {
-                    for (int i = startIndex; i < endIndex; i++) {
-                        SupplierStat s = list[i];
-                        supplier = s;
+            <% } else if (list != null && list.length > 0) {
+                for (int i = startIndex; i < endIndex; i++) {
+                    SupplierStat s = list[i];
+                    supplier = s;
             %>
                 <tr>
                     <td><%= supplier.getSupplierCode() != null ? supplier.getSupplierCode() : "" %></td>
@@ -117,13 +109,12 @@
                         <a href="SupplierImportInvoiceView.jsp?supplierId=<%= supplier.getId() %>">Xem</a>
                     </td>
                 </tr>
-            <%      }
-                } else { %>
+            <%  }
+            } else if (list != null) { %>
                 <tr>
                     <td colspan="5">Không có thông tin</td>
                 </tr>
-            <%  }
-            } %>
+            <% } %>
         </tbody>
     </table>
 
@@ -140,7 +131,6 @@
         </p>
     <% } %>
 
-    <!-- Thành phần giao diện: -btnCancel : link -->
     <p>
         <a href="StatisticsView.jsp" id="btnCancel" name="btnCancel"><button type="button">Quay lại</button></a>
     </p>

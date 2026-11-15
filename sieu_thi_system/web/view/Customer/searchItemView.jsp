@@ -6,20 +6,13 @@
     <title>Tìm kiếm mặt hàng - Hệ thống Siêu thị</title>
 </head>
 <%
-    // =========================================================================
-    // 1. THUỘC TÍNH ĐỐI TƯỢNG ẨN (Theo Class Diagram: SearchItemView.jsp)
-    //    - item : Item
-    // =========================================================================
+    // 1. Khai báo thuộc tính ẩn theo thiết kế (-item : Item)
     request.setCharacterEncoding("UTF-8");
     Item item = null;
     Item[] itemList = null;
 %>
 <%
-    // =========================================================================
-    // 2. XỬ LÝ NGHIỆP VỤ TRONG TRANG (Theo Sequence Diagram: SearchItemView -> ItemDAO)
-    //    - Nhận từ khóa tìm kiếm từ ô nhập txtItemName
-    //    - Gọi ItemDAO.searchItembyName(trimmedKeyword) trả về Item[]
-    // =========================================================================
+    // 2. Xử lý nghiệp vụ tìm kiếm mặt hàng (SearchItemView -> ItemDAO)
     String txtItemName = request.getParameter("txtItemName");
     String errorMsg = null;
 
@@ -38,9 +31,7 @@
     }
 %>
 <%
-    // =========================================================================
-    // 3. XỬ LÝ PHÂN TRANG & ĐỊNH DẠNG HIỂN THỊ (10 mặt hàng / trang)
-    // =========================================================================
+    // 3. Phân trang kết quả (10 mặt hàng / trang) và định dạng giá
     int currentPage = 1;
     String pageParam = request.getParameter("page");
     if (pageParam != null) {
@@ -53,8 +44,12 @@
     int pageSize = 10;
     int totalItems = (itemList != null) ? itemList.length : 0;
     int totalPages = (int) Math.ceil((double) totalItems / pageSize);
-    if (currentPage < 1) currentPage = 1;
-    if (totalPages > 0 && currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) {
+        currentPage = 1;
+    }
+    if (totalPages > 0 && currentPage > totalPages) {
+        currentPage = totalPages;
+    }
     int startIndex = (currentPage - 1) * pageSize;
     int endIndex = Math.min(startIndex + pageSize, totalItems);
     session.setAttribute("lastSearchPage", String.valueOf(currentPage));
@@ -64,7 +59,6 @@
 <body>
     <h2>Tìm kiếm mặt hàng</h2>
 
-    <!-- Thành phần giao diện: -txtItemName : text, -btnSearch : submit -->
     <form action="searchItemView.jsp" method="GET">
         <label for="txtItemName">Tên mặt hàng:</label>
         <input type="text" id="txtItemName" name="txtItemName"
@@ -74,7 +68,6 @@
 
     <br>
 
-    <!-- Thành phần giao diện: -tblItemList : Table -->
     <table id="tblItem" border="1" cellpadding="4" cellspacing="0">
         <thead>
             <tr>
@@ -92,6 +85,10 @@
             <% if (itemList != null && itemList.length > 0) {
                 for (int i = startIndex; i < endIndex; i++) {
                     item = itemList[i];
+                    String categoryName = "";
+                    if (item.getItemCategory() != null && item.getItemCategory().getCategoryName() != null) {
+                        categoryName = item.getItemCategory().getCategoryName();
+                    }
             %>
                 <tr>
                     <td><%= (item.getItemCode() != null) ? item.getItemCode() : "" %></td>
@@ -106,7 +103,7 @@
                                  width="45" height="45" />
                         <% } %>
                     </td>
-                    <td><%= (item.getItemCategory() != null && item.getItemCategory().getCategoryName() != null) ? item.getItemCategory().getCategoryName() : "" %></td>
+                    <td><%= categoryName %></td>
                     <td>
                         <a href="itemDetailView.jsp?id=<%= item.getId() %>">Xem</a>
                     </td>

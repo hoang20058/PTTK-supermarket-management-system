@@ -6,39 +6,30 @@
     <title>Thông tin mặt hàng - Hệ thống Siêu thị</title>
 </head>
 <%
-    // =========================================================================
-    // 1. LẤY THUỘC TÍNH ĐỐI TƯỢNG ẨN (Theo Class Diagram: ItemDetailView.jsp)
-    //    - item : Item (lấy đối tượng mặt hàng được chọn từ danh sách tìm kiếm)
-    // =========================================================================
+    // 1. Lấy thuộc tính ẩn theo thiết kế (-item : Item)
     request.setCharacterEncoding("UTF-8");
-    Item item = null;
 
-    String idParam = request.getParameter("id");
-    if (idParam != null && !idParam.trim().isEmpty()) {
-        try {
-            int itemId = Integer.parseInt(idParam);
-            Item[] searchItemList = (Item[]) session.getAttribute("searchItemList");
-            if (searchItemList != null) {
-                for (Item it : searchItemList) {
-                    if (it.getId() == itemId) {
-                        item = it;
-                        session.setAttribute("selectedItem", item);
-                        break;
-                    }
+    Item item = null;
+    String itemId = request.getParameter("id");
+
+    Item[] searchItemList = (Item[]) session.getAttribute("searchItemList");
+
+    if (itemId != null && !itemId.trim().isEmpty()) {
+        if (searchItemList != null) {
+            for (Item it : searchItemList) {
+                if (it != null && String.valueOf(it.getId()).equals(itemId.trim())) {
+                    item = it;
+                    session.setAttribute("selectedItem", item);
+                    break;
                 }
             }
-        } catch (NumberFormatException e) {
-            e.printStackTrace();
         }
     } else {
         item = (Item) session.getAttribute("selectedItem");
     }
 %>
 <%
-    // =========================================================================
-    // 2. XỬ LÝ NGHIỆP VỤ TRONG TRANG (Theo Sequence Diagram: ItemDetailView -> SupplierDAO)
-    //    - Gọi SupplierDAO.getSupplierNamebyItem(item.getId()) trả về Supplier[]
-    // =========================================================================
+    // 2. Xử lý nghiệp vụ lấy nhà cung cấp của mặt hàng (ItemDetailView -> SupplierDAO)
     Supplier[] suppliers = null;
     if (item != null) {
         SupplierDAO supplierDAO = new SupplierDAO();
@@ -46,23 +37,27 @@
     }
 %>
 <%
-    // =========================================================================
-    // 3. XỬ LÝ ĐỊNH DẠNG HIỂN THỊ & ĐƯỜNG DẪN QUAY LẠI
-    // =========================================================================
+    // 3. Chuẩn bị dữ liệu hiển thị và đường dẫn quay lại
     DecimalFormat currencyFormatter = new DecimalFormat("#,###");
 
     String supplierNamesDisplay = "";
-    if (suppliers != null && suppliers.length > 0) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < suppliers.length; i++) {
-            if (suppliers[i] != null && suppliers[i].getSupplierName() != null) {
-                if (sb.length() > 0) {
-                    sb.append(", ");
+    if (suppliers != null) {
+        for (Supplier s : suppliers) {
+            if (s != null && s.getSupplierName() != null) {
+                if (!supplierNamesDisplay.isEmpty()) {
+                    supplierNamesDisplay += ", ";
                 }
-                sb.append(suppliers[i].getSupplierName());
+                supplierNamesDisplay += s.getSupplierName();
             }
         }
-        supplierNamesDisplay = sb.toString();
+    }
+    if (supplierNamesDisplay.isEmpty()) {
+        supplierNamesDisplay = "Không có";
+    }
+
+    String categoryName = "";
+    if (item != null && item.getItemCategory() != null && item.getItemCategory().getCategoryName() != null) {
+        categoryName = item.getItemCategory().getCategoryName();
     }
 
     String lastTxtItemName = (String) session.getAttribute("lastTxtItemName");
@@ -80,17 +75,16 @@
 
     <% if (item != null) { %>
         <form action="itemDetailView.jsp?id=<%= item.getId() %>" method="POST">
-            <!-- Thành phần giao diện: các nhãn thông tin (label) và hình ảnh (-imgItem : image) -->
             <table border="0" cellpadding="15" cellspacing="0">
                 <tr>
                     <td valign="top">
                         <p>Mã hàng: <label id="lblitemCode"><%= (item.getItemCode() != null) ? item.getItemCode() : "" %></label></p>
                         <p>Tên hàng: <label id="lblitemName"><%= item.getItemName() %></label></p>
-                        <p>Danh mục: <label id="lblCategory"><%= (item.getItemCategory() != null) ? item.getItemCategory().getCategoryName() : "" %></label></p>
+                        <p>Danh mục: <label id="lblCategory"><%= categoryName %></label></p>
                         <p>Đơn giá bán: <label id="lblunitPrice"><%= currencyFormatter.format(item.getSellingPrice()) %> đ</label></p>
                         <p>Đơn vị tính: <label id="lblUnit"><%= (item.getUnit() != null) ? item.getUnit() : "" %></label></p>
                         <p>Số lượng tồn: <label id="lblStock"><%= item.getStock() %></label></p>
-                        <p>Nhà cung cấp: <label id="lblsupplierName"><%= (!supplierNamesDisplay.isEmpty()) ? supplierNamesDisplay : "Không có" %></label></p>
+                        <p>Nhà cung cấp: <label id="lblsupplierName"><%= supplierNamesDisplay %></label></p>
                         <p>Mô tả: <label id="lblDescription"><%= (item.getDescription() != null) ? item.getDescription() : "" %></label></p>
                     </td>
                     <td valign="middle">
@@ -106,7 +100,6 @@
                 </tr>
             </table>
 
-            <!-- Thành phần giao diện: -btnCancel : link, -btnOrder : link, -btnAddCart : submit -->
             <p>
                 <a href="<%= backUrl %>" id="btnCancel" name="btnCancel"><button type="button">Quay lại</button></a>
                 &nbsp;

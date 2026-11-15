@@ -17,13 +17,8 @@ public class ImportInvoiceDAO extends DAO {
         super();
     }
 
-    /**
-     * Phương thức lấy danh sách hóa đơn nhập theo nhà cung cấp và khoảng thời gian.
-     * Chữ ký chuẩn theo Class Diagram:
-     * +getImportInvoicebySupplier(supplier : Supplier, startDate : String, endDate : String) : ImportInvoice[]
-     */
     public ImportInvoice[] getImportInvoicebySupplier(Supplier supplier, String startDate, String endDate) {
-        List<ImportInvoice> list = new ArrayList<ImportInvoice>();
+        List<ImportInvoice> list = new ArrayList<>();
         if (supplier == null || this.con == null) {
             return new ImportInvoice[0];
         }
@@ -39,56 +34,47 @@ public class ImportInvoiceDAO extends DAO {
                    + "GROUP BY i.id, i.importDate, i.note, i.tblSupplierid, i.tblWarehouseStafftblStafftblUserid, u.fullname, u.username "
                    + "ORDER BY i.importDate DESC";
 
-        try {
-            String startParam = startDate;
-            String endParam = endDate;
-            if (startParam != null && !startParam.contains(" ")) {
-                startParam += " 00:00:00";
-            }
-            if (endParam != null && !endParam.contains(" ")) {
-                endParam += " 23:59:59";
-            }
+        String startParam = startDate;
+        String endParam = endDate;
+        if (startParam != null && !startParam.contains(" ")) {
+            startParam += " 00:00:00";
+        }
+        if (endParam != null && !endParam.contains(" ")) {
+            endParam += " 23:59:59";
+        }
 
-            try (PreparedStatement ps = con.prepareStatement(sql)) {
-                ps.setInt(1, supplier.getId());
-                ps.setString(2, startParam);
-                ps.setString(3, endParam);
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        ImportInvoice invoice = new ImportInvoice();
-                        invoice.setId(rs.getInt("id"));
-                        invoice.setImportDate(rs.getTimestamp("importDate"));
-                        invoice.setNote(rs.getString("note"));
-                        invoice.setSubtotal(rs.getDouble("subtotal"));
-                        invoice.setSupplier(supplier);
+        try (PreparedStatement ps = this.con.prepareStatement(sql)) {
+            ps.setInt(1, supplier.getId());
+            ps.setString(2, startParam);
+            ps.setString(3, endParam);
 
-                        WarehouseStaff ws = new WarehouseStaff();
-                        ws.setId(rs.getInt("tblWarehouseStafftblStafftblUserid"));
-                        ws.setFullName(rs.getString("fullname"));
-                        ws.setUsername(rs.getString("username"));
-                        invoice.setWarehouse(ws);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ImportInvoice invoice = new ImportInvoice();
+                    invoice.setId(rs.getInt("id"));
+                    invoice.setImportDate(rs.getTimestamp("importDate"));
+                    invoice.setNote(rs.getString("note"));
+                    invoice.setSubtotal(rs.getDouble("subtotal"));
+                    invoice.setSupplier(supplier);
 
-                        list.add(invoice);
-                    }
+                    WarehouseStaff ws = new WarehouseStaff();
+                    ws.setId(rs.getInt("tblWarehouseStafftblStafftblUserid"));
+                    ws.setFullName(rs.getString("fullname"));
+                    ws.setUsername(rs.getString("username"));
+                    invoice.setWarehouse(ws);
+
+                    list.add(invoice);
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
+
         return list.toArray(new ImportInvoice[0]);
     }
 
-    /**
-     * Phương thức lấy danh sách chi tiết hóa đơn nhập theo mã hóa đơn nhập.
-     * Chữ ký chuẩn 100% theo Class Diagram mới nhất (supplierStat TK.jpg):
-     * +getImportInvoiceDetail(importInvoiceId : int) : ImportInvoiceDetail[]
-     * 
-     * Phục vụ Sequence Diagram:
-     * ImportInvoiceDAO -> ImportInvoiceDetail -> Item
-     * JOIN lấy đầy đủ thông tin dòng chi tiết và đóng gói Item tương ứng.
-     */
     public ImportInvoiceDetail[] getImportInvoiceDetail(int importInvoiceId) {
-        List<ImportInvoiceDetail> list = new ArrayList<ImportInvoiceDetail>();
+        List<ImportInvoiceDetail> list = new ArrayList<>();
         if (this.con == null) {
             return new ImportInvoiceDetail[0];
         }
@@ -103,11 +89,11 @@ public class ImportInvoiceDAO extends DAO {
                    + "WHERE d.tblImportInvoiceid = ? "
                    + "ORDER BY d.id ASC";
 
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
+        try (PreparedStatement ps = this.con.prepareStatement(sql)) {
             ps.setInt(1, importInvoiceId);
+
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    // Đóng gói đối tượng ItemCategory
                     ItemCategory cat = null;
                     int catId = rs.getInt("categoryId");
                     if (!rs.wasNull()) {
@@ -117,7 +103,6 @@ public class ImportInvoiceDAO extends DAO {
                         cat.setDescription(rs.getString("categoryDesc"));
                     }
 
-                    // Đóng gói đối tượng Item
                     Item item = new Item();
                     item.setId(rs.getInt("itemId"));
                     item.setItemCode(rs.getString("itemCode"));
@@ -129,7 +114,6 @@ public class ImportInvoiceDAO extends DAO {
                     item.setImage(rs.getString("image"));
                     item.setItemCategory(cat);
 
-                    // Đóng gói đối tượng ImportInvoiceDetail
                     ImportInvoiceDetail detail = new ImportInvoiceDetail();
                     detail.setId(rs.getInt("detailId"));
                     int qty = rs.getInt("quantity");
@@ -145,6 +129,7 @@ public class ImportInvoiceDAO extends DAO {
         } catch (Exception e) {
             e.printStackTrace();
         }
+
         return list.toArray(new ImportInvoiceDetail[0]);
     }
 }

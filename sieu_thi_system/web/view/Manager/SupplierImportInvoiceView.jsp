@@ -6,44 +6,34 @@
     <title>Thống kê phiếu nhập</title>
 </head>
 <%
-    // =========================================================================
-    // 1. LẤY THUỘC TÍNH ĐỐI TƯỢNG ẨN (Theo Class Diagram: SupplierImportInvoiceView.jsp)
-    //    - importInvoice : ImportInvoice
-    //    - Lấy đối tượng supplier đã chọn từ màn hình thống kê trước đó
-    // =========================================================================
+    // 1. Lấy thuộc tính ẩn theo thiết kế (-importInvoice : ImportInvoice) và đối tượng supplier đã chọn
     request.setCharacterEncoding("UTF-8");
+
     ImportInvoice importInvoice = null;
     Supplier supplier = null;
+    String supplierId = request.getParameter("supplierId");
 
-    String supplierIdStr = request.getParameter("supplierId");
-    String startDate = (String) session.getAttribute("statStartDate");
-    String endDate = (String) session.getAttribute("statEndDate");
+    SupplierStat[] statList = (SupplierStat[]) session.getAttribute("supplierStatList");
 
-    if (supplierIdStr != null && !supplierIdStr.trim().isEmpty()) {
-        try {
-            int supId = Integer.parseInt(supplierIdStr.trim());
-            SupplierStat[] statList = (SupplierStat[]) session.getAttribute("supplierStatList");
-            if (statList != null) {
-                for (SupplierStat st : statList) {
-                    if (st.getId() == supId) {
-                        supplier = st;
-                        session.setAttribute("selectedSupplier", supplier);
-                        break;
-                    }
+    if (supplierId != null && !supplierId.trim().isEmpty()) {
+        if (statList != null) {
+            for (SupplierStat st : statList) {
+                if (st != null && String.valueOf(st.getId()).equals(supplierId.trim())) {
+                    supplier = st;
+                    session.setAttribute("selectedSupplier", supplier);
+                    break;
                 }
             }
-        } catch (NumberFormatException e) {
-            e.printStackTrace();
         }
     } else {
         supplier = (Supplier) session.getAttribute("selectedSupplier");
     }
 %>
 <%
-    // =========================================================================
-    // 2. XỬ LÝ NGHIỆP VỤ TRONG TRANG (Theo Sequence Diagram: SupplierImportInvoiceView -> ImportInvoiceDAO)
-    //    - Gọi ImportInvoiceDAO.getImportInvoicebySupplier(supplier, startDate, endDate) : ImportInvoice[]
-    // =========================================================================
+    // 2. Xử lý nghiệp vụ lấy danh sách phiếu nhập của nhà cung cấp (SupplierImportInvoiceView -> ImportInvoiceDAO)
+    String startDate = (String) session.getAttribute("statStartDate");
+    String endDate = (String) session.getAttribute("statEndDate");
+
     ImportInvoice[] invoices = null;
     if (supplier != null && startDate != null && endDate != null) {
         ImportInvoiceDAO invoiceDAO = new ImportInvoiceDAO();
@@ -52,9 +42,7 @@
     }
 %>
 <%
-    // =========================================================================
-    // 3. XỬ LÝ PHÂN TRANG & ĐỊNH DẠNG HIỂN THỊ (10 phiếu nhập / trang)
-    // =========================================================================
+    // 3. Phân trang kết quả (10 phiếu nhập / trang) và định dạng hiển thị
     int currentPage = 1;
     String pageParam = request.getParameter("page");
     if (pageParam != null) {
@@ -67,25 +55,32 @@
     int pageSize = 10;
     int totalItems = (invoices != null) ? invoices.length : 0;
     int totalPages = (int) Math.ceil((double) totalItems / pageSize);
-    if (currentPage < 1) currentPage = 1;
-    if (totalPages > 0 && currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) {
+        currentPage = 1;
+    }
+    if (totalPages > 0 && currentPage > totalPages) {
+        currentPage = totalPages;
+    }
     int startIndex = (currentPage - 1) * pageSize;
     int endIndex = Math.min(startIndex + pageSize, totalItems);
 
     DecimalFormat df = new DecimalFormat("#,##0.##");
     SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
+
+    String supplierName = "";
+    if (supplier != null && supplier.getSupplierName() != null) {
+        supplierName = supplier.getSupplierName();
+    }
 %>
 <body>
     <h2>Thống kê phiếu nhập</h2>
 
-    <!-- Thành phần giao diện: -lblsupplierName : label, -lblstartDate : label, -lblendDate : label -->
-    <p>Nhà cung cấp: <label id="lblsupplierName"><%= (supplier != null && supplier.getSupplierName() != null) ? supplier.getSupplierName() : "" %></label></p>
+    <p>Nhà cung cấp: <label id="lblsupplierName"><%= supplierName %></label></p>
     <p>
         Từ ngày: <label id="lblstartDate"><%= startDate != null ? startDate : "" %></label>
         &nbsp;đến ngày: <label id="lblendDate"><%= endDate != null ? endDate : "" %></label>
     </p>
 
-    <!-- Thành phần giao diện: -tblImportInvoiceList : Table -->
     <table id="tblImportInvoiceList" name="tblImportInvoiceList" border="1" cellpadding="4" cellspacing="0">
         <thead>
             <tr>
@@ -101,12 +96,24 @@
             <% if (invoices != null && invoices.length > 0) {
                 for (int i = startIndex; i < endIndex; i++) {
                     importInvoice = invoices[i];
+                    String staffName = "";
+                    if (importInvoice.getWarehouse() != null) {
+                        if (importInvoice.getWarehouse().getFullName() != null) {
+                            staffName = importInvoice.getWarehouse().getFullName();
+                        } else if (importInvoice.getWarehouse().getUsername() != null) {
+                            staffName = importInvoice.getWarehouse().getUsername();
+                        }
+                    }
+                    String importDateStr = "";
+                    if (importInvoice.getImportDate() != null) {
+                        importDateStr = sdf.format(importInvoice.getImportDate());
+                    }
             %>
                 <tr>
                     <td><%= (i + 1) %></td>
                     <td>PN-<%= importInvoice.getId() %></td>
-                    <td><%= importInvoice.getWarehouse() != null && importInvoice.getWarehouse().getFullName() != null ? importInvoice.getWarehouse().getFullName() : (importInvoice.getWarehouse() != null ? importInvoice.getWarehouse().getUsername() : "") %></td>
-                    <td><%= importInvoice.getImportDate() != null ? sdf.format(importInvoice.getImportDate()) : "" %></td>
+                    <td><%= staffName %></td>
+                    <td><%= importDateStr %></td>
                     <td><%= df.format(importInvoice.getSubtotal()) %> VNĐ</td>
                     <td>
                         <a href="ImportInvoiceItemListView.jsp?importInvoiceId=<%= importInvoice.getId() %>">Xem</a>
@@ -134,7 +141,6 @@
         </p>
     <% } %>
 
-    <!-- Thành phần giao diện: -btnCancel : link -->
     <p>
         <a href="SupplierStatisticsView.jsp?txtStartDate=<%= startDate != null ? startDate : "" %>&txtEndDate=<%= endDate != null ? endDate : "" %>" id="btnCancel" name="btnCancel"><button type="button">Quay lại</button></a>
     </p>
