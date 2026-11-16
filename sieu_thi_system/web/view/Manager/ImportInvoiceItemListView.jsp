@@ -91,12 +91,21 @@
             totalAmountStr = df.format(importInvoice.getSubtotal()) + " VNĐ";
         }
     }
+
+    String download = request.getParameter("download");
+    if (download != null) {
+        startIndex = 0;
+        endIndex = totalItems;
+        response.setContentType("application/vnd.ms-excel; charset=UTF-8");
+        response.setHeader("Content-Disposition", "attachment; filename=\"ThongKe_" + invoiceCode + ".xls\"");
+    }
 %>
 <body>
     <h2>Thông tin phiếu nhập</h2>
 
-    <% if (action != null) { %>
+    <% if (action != null && download == null) { %>
         <p><b>Đã xuất thống kê phiếu nhập thành công!</b></p>
+        <iframe src="<%= formActionUrl + (formActionUrl.contains("?") ? "&" : "?") %>download=1" style="display:none;"></iframe>
     <% } %>
 
     <p>Mã phiếu: <label id="lblimportInvoiceCode"><%= invoiceCode %></label></p>
@@ -161,7 +170,7 @@
         </tbody>
     </table>
 
-    <% if (totalPages > 1 && importInvoice != null) { %>
+    <% if (download == null && totalPages > 1 && importInvoice != null) { %>
         <p>
             Trang:
             <% for (int p = 1; p <= totalPages; p++) {
@@ -179,10 +188,12 @@
         <label id="lblTotalAmount"><%= totalAmountStr %></label>
     </p>
 
-    <form action="<%= formActionUrl %>" method="POST">
-        <a href="<%= backUrl %>" id="btnCancel" name="btnCancel"><button type="button">Quay lại</button></a>
-        &nbsp;
-        <input type="submit" id="btnExport" name="btnExport" value="Xuất thống kê" />
-    </form>
+    <% if (download == null) { %>
+        <form action="<%= formActionUrl %>" method="POST">
+            <a href="<%= backUrl %>" id="btnCancel" name="btnCancel"><button type="button">Quay lại</button></a>
+            &nbsp;
+            <input type="submit" id="btnExport" name="btnExport" value="Xuất thống kê" />
+        </form>
+    <% } %>
 </body>
 </html>
